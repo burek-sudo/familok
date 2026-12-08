@@ -19,6 +19,16 @@
   .spd { background: #3a2b20; color: #f1e9dc; border: 1px solid #6b4a32; border-radius: 4px; padding: 2px 7px; cursor: pointer; font-size: 13px; }
   .spd.on { background: #b0702c; border-color: #ffd98a; }
   #build { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; }
+  #buildPop { position: fixed; bottom: 66px; left: 50%; transform: translateX(-50%); width: max-content; display: none; gap: 4px; padding: 6px; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+  #buildPop.open { display: flex; }
+  #buildPop .pt { width: 100%; text-align: center; font-size: 12px; color: #ffd98a; font-weight: 700; margin-bottom: 2px; }
+  #build { flex-wrap: nowrap; width: max-content; }
+  #buildPop .later { font-size: 12px; color: #cdbb9e; padding: 6px 10px; }
+  .cat { background: #3a2b20; color: #f1e9dc; border: 1px solid #6b4a32; border-radius: 5px; padding: 4px 10px; cursor: pointer; text-align: center; font-size: 12px; line-height: 1.15; min-width: 74px; position: relative; }
+  .cat i { display: block; font-style: normal; font-size: 19px; }
+  .cat:hover { background: #4d3828; }
+  .cat.on { background: #b0702c; border-color: #ffd98a; }
+  .cat.new::after { content: ''; position: absolute; top: 3px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #ffd98a; box-shadow: 0 0 6px #ffd98a; }
   .bb { background: #3a2b20; color: #f1e9dc; border: 1px solid #6b4a32; border-radius: 5px; padding: 5px 7px; cursor: pointer; text-align: center; min-width: 78px; font-size: 12px; line-height: 1.25; }
   .bb:hover { background: #4d3828; }
   .bb.on { background: #b0702c; border-color: #ffd98a; }
@@ -74,7 +84,8 @@
   <div class="r" id="r-drewno" title="Drewno">🪵 <b>0</b></div>
   <div class="r" id="r-kamien" title="Kamień">🪨 <b>0</b></div>
   <div class="r" id="r-wegiel" title="Węgiel — opał na zimę">⚫ <b>0</b></div>
-  <div class="r" id="r-jedzenie" title="Jedzenie — 1 na osobę na miesiąc">🥔 <b>0</b></div>
+  <div class="r" id="r-jedzenie" title="Jedzenie — 1 na osobę na miesiąc (przy normalnych racjach)">🥔 <b>0</b></div>
+  <button class="spd" id="ratBtn" title="Racje jedzenia: kliknij, żeby zmienić. Większe racje = lepszy nastrój, ale szybciej znika jedzenie">🍽️ normalne</button>
   <div class="r" id="r-sklad" title="Pojemność składów na każdy surowiec">📦 <b>0</b></div>
   <div class="sep"></div>
   <div class="r" id="r-pop" title="Mieszkańcy (dorośli / dzieci)">👥 <b>0</b></div>
@@ -96,6 +107,7 @@
 </div>
 
 <div id="info" class="box">PPM / przeciągnij — przesuń · kółko — zoom · <kbd>Spacja</kbd> pauza · <kbd>Esc</kbd> anuluj</div>
+<div id="buildPop" class="box"></div>
 <div id="build" class="box"></div>
 <div id="panel" class="box hidden"></div>
 <div id="log"></div>
@@ -159,7 +171,7 @@ const DEF = {
   sklad:       { n:'Skład', w:3, h:3, cost:{drewno:30}, storage:500, work:15, desc:'Tu ludzie znoszą towar. Każdy skład mieści +500 każdego surowca.' },
   drwal:       { n:'Drwal', w:2, h:2, cost:{drewno:20, kamien:5}, jobs:2, radius:12, wt:5, work:12, desc:'Ścina dorosłe drzewa w zasięgu i daje drewno.' },
   lesniczy:    { n:'Leśniczówka', w:2, h:2, cost:{drewno:25, kamien:5}, jobs:1, radius:10, wt:3, work:12, desc:'Sadzi nowe buki i świerki w zasięgu. Zimą nie sadzi.' },
-  kamieniolom: { n:'Kamieniołom', w:3, h:3, cost:{drewno:30}, jobs:3, radius:9, wt:6, work:15, desc:'Wydobywa kamień ze skał w pobliżu. Trzeba go postawić przy skałach.' },
+  kamieniolom: { n:'Kamieniołom', w:3, h:3, cost:{drewno:30}, jobs:4, radius:9, wt:6, work:15, desc:'Wydobywa kamień ze skał w pobliżu (Wzgórze Wandy). Trzeba go postawić przy skałach. Złoże się nie kończy. Postaw obok skład, żeby kamieniarze nie nosili daleko.' },
   kopalnia:    { n:'Gruba', w:5, h:5, cost:{drewno:120, kamien:140}, jobs:8, wt:8, work:40, desc:'Kopalnia z wieżą szybową, maszynownią wyciągową i hałdą. Daje węgiel na opał. Można go postawić tylko na złożach węgla (podświetlają się przy wyborze). Zdarzają się tąpnięcia.' },
   dzialki:     { n:'Ogródki', w:4, h:4, cost:{drewno:15}, jobs:2, wt:5, work:8, desc:'Kartofle i kapusta. Rodzą od kwietnia do października, najwięcej przy wykopkach.' },
   grzybiarz:   { n:'Grzybiarz', w:2, h:2, cost:{drewno:20}, jobs:2, radius:13, wt:6, work:10, desc:'Grzyby i jagody z lasu. Musi mieć drzewa w zasięgu. Zimą zbiera niewiele.' },
@@ -174,11 +186,14 @@ const DEF = {
   chlew:       { n:'Chlew', w:3, h:2, cost:{drewno:45}, jobs:2, wt:9, work:20, desc:'Chlew z masarnią. Świnie tuczone na obierkach, rzeźnik robi kiełbasę i krupnioki: 8 jedzenia za kurs, zimą mniej. Poprawia nastrój.' },
   sklep:       { n:'Konsum', w:2, h:2, cost:{drewno:40, kamien:40}, jobs:1, wt:10, work:25, from:1875, desc:'Sklep kopalniany. Gdy jest sprzedawca, mniej się marnuje: osada zjada 10% mniej, a nastrój rośnie.' },
   poczta:      { n:'Poczta', w:2, h:2, cost:{drewno:30, kamien:50}, jobs:1, wt:10, work:25, from:1890, desc:'Listy do rodzin. Poprawia nastrój, a wieści o robocie w Murckach ściągają więcej przyjezdnych.' },
-  dworzec:     { n:'Dworzec', w:4, h:2, cost:{drewno:60, kamien:80}, jobs:2, wt:10, work:40, from:1870, desc:'Stawia się przy torach. Kolejarze ładują nadwyżkę węgla na pociąg: 2 węgla za 1 jedzenie z miasta, do 40 węgla na miesiąc na kolejarza. Więcej też przyjezdnych.' },
+  dworzec:     { n:'Dworzec', w:4, h:2, cost:{drewno:60, kamien:80}, jobs:2, wt:10, work:40, from:1870, desc:'Stawia się przy torach. Co miesiąc pociąg wywozi surowiec, którego masz najwięcej, i przywozi ten, którego masz najmniej (2 za 1, do 40 na kolejarza). Zapas na zimę i jedzenie dla ludzi zostaje. Więcej też przyjezdnych.' },
   golebnik:    { n:'Gołębnik', w:1, h:1, cost:{drewno:10}, work:5, desc:'Śląska tradycja. Mały plus do nastroju (maks. 5 się liczy).' },
 };
 const BUILD_ORDER = ['familok','familok2','blok','sklad','drwal','lesniczy','kamieniolom','kopalnia','dzialki','grzybiarz','rybak','chlew','piekarnia','gospoda','szkola','sklep','poczta','dworzec','szpital','kosciol','golebnik'];
 DEF.familok.heat = 3;
+// budynki publiczne zajmują więcej miejsca: rysunek jest powiększany do nowego obrysu
+const BIG = { kosciol: [7, 6], szpital: [5, 4], gospoda: [5, 3], szkola: [5, 3], poczta: [3, 3], sklep: [3, 3], dworzec: [6, 3] };
+for (const t in BIG) { const d = DEF[t]; d.ow = d.w; d.oh = d.h; [d.w, d.h] = BIG[t]; d.sc = Math.min(d.w / d.ow, d.h / d.oh); d.tx = (d.w - d.ow * d.sc) * TS / 2; d.ty = (d.h - d.oh * d.sc) * TS; }
 const HOUSE = { familok:1, familok2:1, blok:1 };
 const MINE_LVL = [null,
   { n:'Szyb z kieratem', mult:1 },
@@ -218,6 +233,8 @@ let selected = null, tool = null, hover = { x:-1, y:-1 };
 let cam = { x:0, y:0, z:2 };
 const particles = [];
 let storeFullMsgT = -99;
+const RATIONS = [{ n:'pół racji', m:0.5, h:-10, heal:0 }, { n:'normalne', m:1, h:0, heal:10 }, { n:'duże', m:1.5, h:8, heal:14 }, { n:'podwójne', m:2, h:15, heal:18 }];
+let ration = 1, happyParts = [];
 let STAFF = {}, stats = [], tot = { births:0, deaths:0, weddings:0, arrivals:0 }, monthsPlayed = 0, lastEventM = -10, strike = 0;
 const unlocked = new Set();
 const houses = () => buildings.filter(b => HOUSE[b.type] && b.built >= 1);
@@ -604,7 +621,7 @@ function finishWork(p, b) {
   switch (b.type) {
     case 'drwal': if (tree[i] >= 1) { tree[i] = 0; amt = 5; rt = 'drewno'; } break;
     case 'lesniczy': if (tree[i] === 0 && occ[i] < 0 && terr[i] === 0) { tree[i] = 0.05; treeType[i] = Math.random() < 0.75 ? 0 : 1; } break;
-    case 'kamieniolom': if (terr[i] === 2) { rockAmt[i] -= 4; amt = 4; rt = 'kamien'; if (rockAmt[i] <= 0) { terr[i] = 0; rockAmt[i] = 0; } } break;
+    case 'kamieniolom': if (terr[i] === 2) { rockAmt[i] = Math.max(12, rockAmt[i] - 2); amt = 8; rt = 'kamien'; } break; // złoże na Wzgórzu Wandy się nie kończy, wyrobisko tylko się pogłębia
     case 'grzybiarz': amt = (month <= 1 || month === 11) ? 2 : 5; rt = 'jedzenie'; break;
     case 'rybak': amt = snowLevel > 0.7 ? 2 : 6; rt = 'jedzenie'; break;
     case 'dzialki': amt = month <= 4 ? 4 : month <= 7 ? 10 : 14; rt = 'jedzenie'; break;
@@ -686,11 +703,11 @@ function newMonth() {
 
   // jedzenie
   let hungry = 0;
-  const eat = STAFF.sklep ? Math.ceil(pop * 0.9) : pop;
+  const R0 = RATIONS[ration], eat = Math.ceil(pop * R0.m * (STAFF.sklep ? 0.9 : 1));
   if (res.jedzenie >= eat) res.jedzenie -= eat;
   else { hungry = Math.ceil((eat - res.jedzenie) / (eat / Math.max(1, pop))); res.jedzenie = 0; }
   const order = people.slice().sort(() => Math.random() - 0.5);
-  order.forEach((p, k) => { if (k < hungry) { p.health -= 25; p.hungry = true; } else { p.hungry = false; p.health = Math.min(100, p.health + (STAFF.szpital ? 25 : 10)); } });
+  order.forEach((p, k) => { if (k < hungry) { p.health -= 25; p.hungry = true; } else { p.hungry = false; p.health = Math.min(100, p.health + R0.heal + (STAFF.szpital ? 15 : 0)); } });
   if (hungry) log('Brakuje jedzenia! ' + hungry + ' os. głoduje.', 'bad');
   lastHungry = hungry > 0;
 
@@ -772,17 +789,22 @@ function newMonth() {
     if (nb >= 2 && Math.random() < 0.5) { tree[i] = 0.05; treeType[i] = tree[i + 1] >= 1 ? treeType[i + 1] : 0; }
   }
 
-  // nastrój
-  let h = 50;
+  // nastrój (rozpisany jak w panelu, żeby było widać, co pomaga, a co szkodzi)
+  const parts = []; const add = (v, n) => { if (v) parts.push([v, n]); };
   const gos = builtOf('gospoda').filter(b => workersOf(b).length > 0).length;
-  h += Math.min(2, gos) * 12 + Math.min(5, builtOf('golebnik').length) * 3;
-  if (STAFF.kosciol) h += 15;
-  if (STAFF.szkola) h += 5; if (STAFF.sklep) h += 8; if (STAFF.poczta) h += 5; if (STAFF.piekarnia) h += 5; if (STAFF.chlew) h += 4; if (STAFF.szpital) h += 5;
-  if (strike) h -= 10;
-  if (lastHungry) h -= 20; if (lastCold) h -= 15;
-  if (people.some(p => p.home === null)) h -= 10;
-  if (barborka > 0) { h += 20; barborka--; }
-  h -= Math.min(15, deathsThisMonth * 5);
+  add(Math.min(2, gos) * 12, 'gospoda'); add(Math.min(5, builtOf('golebnik').length) * 3, 'gołębniki');
+  if (STAFF.kosciol) add(15, 'kościół');
+  if (STAFF.szkola) add(5, 'szkoła'); if (STAFF.sklep) add(8, 'Konsum'); if (STAFF.poczta) add(5, 'poczta'); if (STAFF.szpital) add(5, 'szpital');
+  if (!lastHungry) add(RATIONS[ration].h, 'racje: ' + RATIONS[ration].n);
+  const kinds = ['dzialki', 'grzybiarz', 'rybak', 'chlew', 'piekarnia'].filter(t => STAFF[t]).length;
+  if (!lastHungry && kinds > 1) add((kinds - 1) * 4, 'różne jedzenie (' + kinds + ' rodzaje)');
+  if (strike) add(-10, 'strajk');
+  if (lastHungry) add(-20, 'głód'); if (lastCold) add(-15, 'zimno');
+  if (people.some(p => p.home === null)) add(-10, 'bezdomni');
+  if (barborka > 0) { add(20, 'Barbórka'); barborka--; }
+  add(-Math.min(15, deathsThisMonth * 5), 'zgony');
+  happyParts = parts;
+  const h = 50 + parts.reduce((a, p) => a + p[0], 0);
   happiness = Math.max(0, Math.min(100, Math.round(happiness + (h - happiness) * 0.5)));
 
   // wydarzenia
@@ -796,11 +818,18 @@ function newMonth() {
   if (month === 0) banner('Rok ' + year, people.length + ' mieszkańców · ' + houses().length + ' domów');
   historyEvents();
   // nowe budynki do postawienia
-  for (const t of BUILD_ORDER) if (!unlocked.has(t) && (!DEF[t].from || year >= DEF[t].from)) { unlocked.add(t); log('🆕 Można już budować: ' + DEF[t].n + '.', 'gold'); }
-  // pociąg z dworca zabiera nadwyżkę węgla
+  for (const t of BUILD_ORDER) if (!unlocked.has(t) && (!DEF[t].from || year >= DEF[t].from)) { unlocked.add(t); log('🆕 Można już budować: ' + DEF[t].n + '.', 'gold'); if (catEls[CAT_OF[t]] && openCat !== CAT_OF[t]) catEls[CAT_OF[t]].classList.add('new'); }
+  // pociąg z dworca: wywozi to, czego jest najwięcej, i przywozi to, czego jest najmniej (2 za 1)
   if (STAFF.dworzec && railBuilt) {
-    const keep = houses().length * DEF.blok.heat * 2 + 60, ex = Math.min(40 * Math.min(2, STAFF.dworzecW || 1), Math.floor(Math.max(0, res.wegiel - keep) / 2) * 2);
-    if (ex >= 10) { res.wegiel -= ex; res.jedzenie = Math.min(capacity(), res.jedzenie + ex / 2); log('🚂 Pociąg zabrał ' + ex + ' węgla i przywiózł ' + ex / 2 + ' jedzenia z miasta.', 'good'); sfx('train'); }
+    const heatNeed = houses().reduce((a, h) => a + DEF[h.type].heat, 0);
+    const keep = { wegiel: heatNeed * 5 + 40, jedzenie: people.length * 4 + 40, drewno: 80, kamien: 60 };
+    const ks = Object.keys(res), give = ks.reduce((b, k) => res[k] - keep[k] > res[b] - keep[b] ? k : b, ks[0]);
+    const take = ks.filter(k => k !== give).reduce((b, k) => res[k] < res[b] ? k : b, ks.find(k => k !== give));
+    const ex = Math.min(40 * Math.min(2, STAFF.dworzecW || 1), Math.floor(Math.max(0, res[give] - keep[give]) / 2) * 2, Math.max(0, capacity() - res[take]) * 2);
+    if (ex >= 10 && res[give] > res[take] * 1.5) {
+      res[give] -= ex; res[take] += ex / 2;
+      log('🚂 Pociąg wymienił ' + ex + ' ' + RES_NAME[give] + ' na ' + ex / 2 + ' ' + RES_NAME[take] + '.', 'good'); sfx('train');
+    }
   }
   if (strike > 0) { strike--; if (!strike) log('Koniec strajku, górnicy wracają na dół.', 'good'); }
   monthsPlayed++;
@@ -861,8 +890,8 @@ function step(dt) {
     particles.push({ x: cx, y: h.y * TS - (two ? 19 : 36), vx: 3 + Math.random() * 3, vy: -6 - Math.random() * 4, life: 3, max: 3 });
   }
   for (const t of ['piekarnia', 'szpital', 'dworzec']) for (const b of builtOf(t)) if (workersOf(b).length && Math.random() < dt * 0.6) {
-    const ox = t === 'piekarnia' ? 20.8 : t === 'szpital' ? 9.5 : 9.5;
-    particles.push({ x: b.x * TS + ox, y: b.y * TS - (t === 'piekarnia' ? 14 : 21), vx: 2 + Math.random() * 3, vy: -5 - Math.random() * 3, life: 3, max: 3 });
+    const d = DEF[t], k = d.sc || 1, ox = (d.tx || 0) + (t === 'piekarnia' ? 20.8 : 9.5) * k, oy = (d.ty || 0) - (t === 'piekarnia' ? 14 : 21) * k;
+    particles.push({ x: b.x * TS + ox, y: b.y * TS + oy, vx: 2 + Math.random() * 3, vy: -5 - Math.random() * 3, life: 3, max: 3 });
   }
   for (const k of builtOf('kopalnia')) if (workersOf(k).some(p => p.hidden) && Math.random() < dt * 0.8)
     particles.push({ x: k.x * TS + 7, y: k.y * TS - 58, vx: 2 + Math.random() * 3, vy: -5 - Math.random() * 3, life: 3.5, max: 3.5 });
@@ -897,25 +926,67 @@ function drawGround(x0, y0, x1, y1) {
       R(px + 8 - s, py + 8 - s * 0.7, s * 2, s * 1.6, '#7b7c80'); R(px + 8 - s + 2, py + 8 - s * 0.7, s * 2 - 4, 2, '#9a9ba0');
       R(px + 4, py + 11, 3, 2, '#626368');
       if (sn) R(px + 8 - s, py + 8 - s * 0.7, s * 2, 2, '#f2f6f9');
-    } else if (terr[i] >= 3) {
-      R(px, py, TS + 0.5, TS + 0.5, gs[v]);
     } else {
-      R(px, py, TS + 0.5, TS + 0.5, tree[i] >= 0.6 ? fs[v] : gs[v]);
-      if (jit[i] > 0.8) R(px + Math.floor(jit[i] * 50) % 12, py + Math.floor(gvar[i] * 90) % 12, 1, 2, sn ? '#cfd8e0' : rgb(g, 0.78));
+      R(px, py, TS + 0.5, TS + 0.5, gs[1]);
     }
   }
 }
-// śnieg jako jedna gładka warstwa (mała tekstura rozciągnięta z wygładzaniem)
-const snowCv = document.createElement("canvas"); snowCv.width = W; snowCv.height = H;
-const snowCtx = snowCv.getContext("2d"), snowImg = snowCtx.createImageData(W, H); let snowDrawn = -1;
-function drawSnow() {
-  if (snowLevel <= 0.01) return;
-  if (Math.abs(snowDrawn - snowLevel) > 0.004) {
-    snowDrawn = snowLevel; const d = snowImg.data;
-    for (let i = 0; i < N; i++) { const a = terr[i] === 1 || terr[i] === 2 ? 0 : Math.max(0, Math.min(1, (snowLevel - snowH[i]) * 3 + 0.5)); const k = i * 4, v = 236 + gvar[i] * 14; d[k] = v - 6; d[k + 1] = v - 1; d[k + 2] = Math.min(255, v + 6); d[k + 3] = a * 255; }
-    snowCtx.putImageData(snowImg, 0, 0);
+// ---------- gęstsza mapa: warstwy w 4× większej rozdzielczości niż kafelki ----------
+const SUB = 6, GW = W * SUB, GH = H * SUB;
+const mkLayer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); return { c, x, img: x.createImageData(w, h) }; };
+const detailL = mkLayer(GW, GH), forestL = mkLayer(W, H), snowL = mkLayer(GW, GH);
+let snowF = null, snowDrawn = -1, snowDrawnT = 0, forestT = -1;
+function bilerp(arr, fx, fy) {
+  const x0 = Math.max(0, Math.min(W - 1, Math.floor(fx))), y0 = Math.max(0, Math.min(H - 1, Math.floor(fy))), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1);
+  const tx = Math.max(0, Math.min(1, fx - x0)), ty = Math.max(0, Math.min(1, fy - y0));
+  return (arr[y0 * W + x0] * (1 - tx) + arr[y0 * W + x1] * tx) * (1 - ty) + (arr[y1 * W + x0] * (1 - tx) + arr[y1 * W + x1] * tx) * ty;
+}
+function buildGroundLayers() {
+  // szczegóły trawy: miękkie jaśniejsze i ciemniejsze plamy + pojedyncze źdźbła
+  const d = detailL.img.data;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const k = (y * GW + x) * 4, n = vnoise(x, y, 33, 90) * 0.55 + vnoise(x, y, 10, 91) * 0.3 + hash(x, y, 92) * 0.15 - 0.5;
+    if (terr[((y / SUB) | 0) * W + ((x / SUB) | 0)] === 1) { d[k + 3] = 0; continue; }
+    const blade = hash(x, y, 93) > 0.965;
+    if (blade) { d[k] = 30; d[k + 1] = 55; d[k + 2] = 15; d[k + 3] = 70; }
+    else if (n > 0) { d[k] = 255; d[k + 1] = 250; d[k + 2] = 200; d[k + 3] = n * 70; }
+    else { d[k] = 10; d[k + 1] = 25; d[k + 2] = 0; d[k + 3] = -n * 90; }
   }
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(snowCv, 0, 0, W * TS, H * TS); ctx.imageSmoothingEnabled = false;
+  detailL.x.putImageData(detailL.img, 0, 0);
+  // pole śniegu: gładko interpolowana wysokość + drobny szum, żeby brzegi były poszarpane jak prawdziwe zaspy
+  snowF = new Float32Array(GW * GH);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const fx = (x + 0.5) / SUB - 0.5, fy = (y + 0.5) / SUB - 0.5;
+    snowF[y * GW + x] = bilerp(snowH, fx, fy) + (vnoise(x, y, 8, 94) - 0.5) * 0.16 + (hash(x, y, 95) - 0.5) * 0.05;
+  }
+  snowDrawn = -1; forestT = -1;
+}
+function drawGroundLayers() {
+  ctx.imageSmoothingEnabled = true;
+  ctx.globalAlpha = 1 - Math.min(0.85, snowLevel); ctx.drawImage(detailL.c, 0, 0, W * TS, H * TS); ctx.globalAlpha = 1;
+  // cień lasu (ściółka pod drzewami), odświeżany co kilka sekund
+  if (forestT < 0 || simTime - forestT > 3 || simTime < forestT) {
+    forestT = simTime; const d = forestL.img.data;
+    for (let i = 0; i < N; i++) { const k = i * 4; d[k] = 25; d[k + 1] = 38; d[k + 2] = 8; d[k + 3] = terr[i] === 0 && tree[i] >= 0.6 ? 80 : 0; }
+    forestL.x.putImageData(forestL.img, 0, 0);
+  }
+  ctx.drawImage(forestL.c, 0, 0, W * TS, H * TS);
+  ctx.imageSmoothingEnabled = false;
+}
+function drawSnow() {
+  if (snowLevel <= 0.01 || !snowF) return;
+  const now = performance.now();
+  if (Math.abs(snowDrawn - snowLevel) > 0.006 && (now - snowDrawnT > 250 || snowDrawn < 0)) {
+    snowDrawn = snowLevel; snowDrawnT = now; const d = snowL.img.data;
+    for (let y = 0; y < GH; y++) { const ty = (y / SUB) | 0; for (let x = 0; x < GW; x++) {
+      const i = y * GW + x, t = terr[ty * W + ((x / SUB) | 0)], k = i * 4;
+      if (t === 1 || t === 2) { d[k + 3] = 0; continue; }
+      const a = Math.max(0, Math.min(1, (snowLevel - snowF[i]) * 8 + 0.5));
+      const sh2 = snowF[i] * 26; d[k] = 236 - sh2; d[k + 1] = 242 - sh2 * 0.6; d[k + 2] = 250; d[k + 3] = a * 255;
+    } }
+    snowL.x.putImageData(snowL.img, 0, 0);
+  }
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(snowL.c, 0, 0, W * TS, H * TS); ctx.imageSmoothingEnabled = false;
 }
 function drawRoads() {
   const sn = snowLevel > 0.5;
@@ -1542,9 +1613,10 @@ const SDEF = {
 };
 function getSprite(t, snow, lit) {
   const key = t + '|' + snow + '|' + lit; let c = SPR.get(key); if (c) return c;
-  const d = DEF[t], top = SDEF[t].top, pad = 10, w = d.w * TS, h = d.h * TS;
+  const d = DEF[t], top = d.sc ? Math.max(4, Math.ceil(SDEF[t].top * d.sc - d.ty) + 4) : SDEF[t].top, pad = d.sc ? 18 : 10, w = d.w * TS, h = d.h * TS;
   c = document.createElement('canvas'); c.width = (w + pad * 2) * SS; c.height = (h + top + pad) * SS;
   const g = c.getContext('2d'); g.scale(SS, SS); g.translate(pad, top);
+  if (d.sc) { g.translate(d.tx, d.ty); g.scale(d.sc, d.sc); }
   SDEF[t].fn(g, !!snow, lit, srnd(key));
   c.ox = pad; c.oy = top; SPR.set(key, c); return c;
 }
@@ -1665,7 +1737,7 @@ function drawPerson(p) {
   ctx.restore();
   if (p.health < 40) R(x + 1.5, y - 9, 1, 1, '#ff5a4a');
 }
-const flakes = Array.from({ length: 260 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.5, v: 0.3 + Math.random() * 0.7, ph: Math.random() * 6 }));
+const flakes = Array.from({ length: 520 }, (_, k) => { const z = k < 300 ? 0 : k < 450 ? 1 : 2; return { x: Math.random(), y: Math.random(), z, s: [0.7, 1.3, 2.3][z] * (0.7 + Math.random() * 0.6), v: [0.25, 0.45, 0.8][z] * (0.8 + Math.random() * 0.4), ph: Math.random() * 6, a: [0.55, 0.8, 0.95][z] }; });
 
 function draw(realDt) {
   snowLevel = SNOW[month] + (SNOW[(month + 1) % 12] - SNOW[month]) * (monthTimer / MONTH_LEN);
@@ -1676,6 +1748,7 @@ function draw(realDt) {
   const x0 = Math.max(0, Math.floor(cam.x / TS) - 1), y0 = Math.max(0, Math.floor(cam.y / TS) - 1);
   const x1 = Math.min(W - 1, Math.ceil((cam.x + cw / z) / TS) + 1), y1 = Math.min(H - 1, Math.ceil((cam.y + ch / z) / TS) + 3);
   drawGround(x0, y0, x1, y1);
+  drawGroundLayers();
   drawSnow();
   drawRoads();
   const objs = [];
@@ -1757,13 +1830,16 @@ function draw(realDt) {
   if (snowLevel > 0) { ctx.fillStyle = 'rgba(170,195,230,' + (snowLevel * 0.08) + ')'; ctx.fillRect(0, 0, cw, ch); }
   const fall = SNOWFALL[month] * (0.6 + 0.4 * Math.sin(simTime * 0.2));
   if (fall > 0.02) {
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; const n = Math.floor(flakes.length * Math.min(1, fall));
+    const n = Math.floor(flakes.length * Math.min(1, fall)), tt = performance.now() / 1000, wind = 0.012 + 0.01 * Math.sin(tt * 0.13);
+    ctx.fillStyle = '#fff';
     for (let k = 0; k < n; k++) {
-      const f = flakes[k];
-      f.y += f.v * realDt * 0.08 * speedVis(); f.x += (Math.sin(simTime + f.ph) * 0.01 + 0.012) * realDt * speedVis();
-      if (f.y > 1) { f.y = 0; f.x = Math.random(); } if (f.x > 1) f.x = 0;
-      ctx.fillRect(f.x * cw, f.y * ch, f.s * dpr * 1.4, f.s * dpr * 1.4);
+      const f = flakes[k], sv = speedVis();
+      f.y += f.v * realDt * 0.08 * sv; f.x += (Math.sin(tt * (0.8 + f.z * 0.3) + f.ph) * 0.006 * (1 + f.z) + wind * (0.6 + f.z * 0.4)) * realDt * sv;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } if (f.x > 1.02) f.x = -0.02; if (f.x < -0.02) f.x = 1.02;
+      ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x * cw, f.y * ch, f.s * dpr, 0, 7); ctx.fill();
+      if (f.z === 2) { ctx.globalAlpha = f.a * 0.25; ctx.beginPath(); ctx.arc(f.x * cw, f.y * ch, f.s * dpr * 2, 0, 7); ctx.fill(); }
     }
+    ctx.globalAlpha = 1;
   }
 }
 const speedVis = () => speed === 0 ? 0.15 : Math.min(2, 0.7 + speed * 0.3);
@@ -1784,14 +1860,38 @@ function nextBanner() {
   setTimeout(() => { el.style.opacity = 0; setTimeout(nextBanner, 1100); }, 4500);
 }
 
-const buildEl = document.getElementById('build'), btns = {};
+const buildEl = document.getElementById('build'), popEl = document.getElementById('buildPop'), btns = {}, catEls = {}, catBox = {};
+const CATS = [
+  ['domy', '🏠', 'Domy', ['familok', 'familok2', 'blok']],
+  ['sur', '⛏️', 'Surowce', ['drwal', 'lesniczy', 'kamieniolom', 'kopalnia']],
+  ['jedz', '🥔', 'Jedzenie', ['dzialki', 'grzybiarz', 'rybak', 'chlew', 'piekarnia']],
+  ['mag', '📦', 'Magazyny i kolej', ['sklad', 'dworzec']],
+  ['pub', '⛪', 'Budynki publiczne', ['gospoda', 'szkola', 'sklep', 'poczta', 'szpital', 'kosciol']],
+  ['inne', '🕊️', 'Inne', ['golebnik', 'zburz']],
+];
+const CAT_OF = {}; for (const [id, , , ts] of CATS) for (const t of ts) CAT_OF[t] = id;
+let openCat = null;
+function setCat(id) {
+  openCat = openCat === id ? null : id;
+  for (const k in catEls) { catEls[k].classList.toggle('on', k === openCat); catBox[k].style.display = k === openCat ? 'contents' : 'none'; }
+  if (openCat) catEls[openCat].classList.remove('new');
+  popEl.classList.toggle('open', !!openCat); popEl.style.bottom = (buildEl.offsetHeight + 14) + 'px'; logEl.style.bottom = (openCat ? buildEl.offsetHeight + popEl.offsetHeight + 26 : 80) + 'px'; refreshUI();
+}
+for (const [id, ic, name] of CATS) {
+  const c = document.createElement('div'); c.className = 'cat'; c.innerHTML = '<i>' + ic + '</i>' + name; c.onclick = () => setCat(id);
+  buildEl.appendChild(c); catEls[id] = c;
+  const box = document.createElement('div'); box.style.display = 'none';
+  const pt = document.createElement('div'); pt.className = 'pt'; pt.textContent = ic + ' ' + name; box.appendChild(pt);
+  const later = document.createElement('div'); later.className = 'later'; box.appendChild(later); box.later = later;
+  popEl.appendChild(box); catBox[id] = box;
+}
 for (const t of [...BUILD_ORDER, 'zburz']) {
   const d = DEF[t], el = document.createElement('div');
   el.className = 'bb' + (t === 'zburz' ? ' demo' : '');
   el.innerHTML = t === 'zburz' ? '🔨<br>Rozbiórka<div class="c">zwrot 50%</div>' : d.n + '<div class="c">' + (d.from ? 'od ' + d.from + ' · ' : '') + Object.entries(d.cost).map(([k, v]) => RES_ICON[k] + v).join(' ') + '</div>';
   el.title = t === 'zburz' ? 'Rozbierz budynek (oddaje połowę materiału)' : d.desc;
-  el.onclick = () => { tool = tool === t ? null : t; selected = null; refreshUI(); };
-  buildEl.appendChild(el); btns[t] = el;
+  el.onclick = () => { tool = tool === t ? null : t; selected = null; if (tool) setCat(openCat); refreshUI(); };
+  catBox[CAT_OF[t]].appendChild(el); btns[t] = el;
 }
 document.querySelectorAll('.spd').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
 let prevSpeed = 1;
@@ -1810,7 +1910,7 @@ panel.addEventListener('click', e => {
   if (a === 'plus' || a === 'minus') assignJobs();
   refreshUI();
 });
-const BONUS = { szkola:'Szkoła działa: +10% tempa pracy, +5 nastroju.', szpital:'Szpital działa: szybsze zdrowienie, dłuższe życie, łagodniejsze epidemie i wypadki.', sklep:'Konsum działa: −10% zjadanego jedzenia, +8 nastroju.', poczta:'Poczta działa: +5 nastroju, więcej przyjezdnych.', dworzec:'Dworzec działa: co miesiąc pociąg zabiera nadwyżkę węgla za jedzenie.', piekarnia:'Piekarnia działa: +5 nastroju.', chlew:'Masarnia działa: +4 nastroju.' };
+const BONUS = { szkola:'Szkoła działa: +10% tempa pracy, +5 nastroju.', szpital:'Szpital działa: szybsze zdrowienie, dłuższe życie, łagodniejsze epidemie i wypadki.', sklep:'Konsum działa: −10% zjadanego jedzenia, +8 nastroju.', poczta:'Poczta działa: +5 nastroju, więcej przyjezdnych.', dworzec:'Dworzec działa: co miesiąc pociąg wymienia nadwyżkę (2 za 1) na surowiec, którego brakuje najbardziej.', piekarnia:'Piekarnia działa: +5 nastroju.', chlew:'Masarnia działa: +4 nastroju.' };
 function panelContent(b) {
   const d = DEF[b.type]; let s = '<h3>' + (b.label || d.n) + '</h3><p class="desc">' + d.desc + '</p>';
   if (b.built < 1) {
@@ -1862,8 +1962,11 @@ function refreshUI() {
   const fh = houses().reduce((s, h) => s + capOf(h) - residentsOf(h).length, 0) - people.filter(p => p.home === null).length;
   set('r-house', fh, fh < 0);
   set('r-happy', happiness + '%', happiness < 40);
+  document.getElementById('r-happy').title = 'Nastrój (wpływa na tempo pracy i przyjezdnych). Cel: ' + Math.max(0, Math.min(100, 50 + happyParts.reduce((a, p) => a + p[0], 0))) + '%\n' + (happyParts.length ? happyParts.map(([v, n]) => (v > 0 ? '+' : '') + v + '  ' + n).join('\n') : '(policzy się na początku miesiąca)');
+  const rb = document.getElementById('ratBtn'); rb.textContent = '🍽️ ' + RATIONS[ration].n; rb.classList.toggle('on', ration > 1);
   document.getElementById('date').textContent = (snowLevel > 0.5 ? '❄️ ' : month >= 3 && month <= 8 ? '🌿 ' : '🍂 ') + MONTHS[month] + ' ' + year;
   for (const t in btns) { if (DEF[t]) btns[t].style.display = DEF[t].from && year < DEF[t].from ? 'none' : ''; btns[t].classList.toggle('on', tool === t); if (DEF[t]) btns[t].classList.toggle('no', (DEF[t].from && year < DEF[t].from) || Object.entries(DEF[t].cost).some(([k, v]) => res[k] < v)); }
+  for (const [id, , , ts] of CATS) { const vis = ts.filter(t => !DEF[t] || !DEF[t].from || year >= DEF[t].from), next = ts.filter(t => DEF[t] && DEF[t].from > year).sort((a, b) => DEF[a].from - DEF[b].from)[0]; catBox[id].later.style.display = next ? '' : 'none'; if (next) catBox[id].later.textContent = (vis.length ? 'Następny: ' : 'Jeszcze nic do postawienia. Pierwszy: ') + DEF[next].n + ' od ' + DEF[next].from + ' r.'; }
   if (selected && !bById.has(selected.id)) selected = null;
   if (!selected) { panel.classList.add('hidden'); panelHtml = ''; return; }
   panel.classList.remove('hidden');
@@ -1900,7 +2003,7 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
-  if (e.key === 'Escape') { tool = null; selected = null; refreshUI(); }
+  if (e.key === 'Escape') { tool = null; selected = null; if (openCat) setCat(openCat); refreshUI(); }
   if (e.key === ' ' && choiceOpen) { e.preventDefault(); return; }
   if (e.key === ' ') { e.preventDefault(); setSpeed(speed === 0 ? prevSpeed : 0); }
 });
@@ -2064,6 +2167,7 @@ function showStats() {
   document.getElementById('statTxt').innerHTML = [['Lat w grze', Math.floor((t1 - t0) * 10) / 10], ['Rekord ludności', maxPop], ['Urodzenia', tot.births], ['Wesela', tot.weddings], ['Przyjezdni', tot.arrivals], ['Zgony', tot.deaths], ['Domy', houses().length], ['Budynki', buildings.filter(b => b.built >= 1).length]].map(([a, b]) => a + ': <b>' + b + '</b>').join('');
 }
 document.getElementById('statBtn').onclick = showStats;
+document.getElementById('ratBtn').onclick = () => { ration = (ration + 1) % RATIONS.length; refreshUI(); };
 document.getElementById('statClose').onclick = () => statsEl.style.display = 'none';
 document.getElementById('sndBtn').onclick = () => { audioInit(); setSound(!AU.on); };
 document.getElementById('saveBtn').onclick = () => saveGame(false);
@@ -2079,7 +2183,7 @@ function saveGame(silent) {
     const data = { v: 1, meta: MONTHS[month].toLowerCase() + ' ' + year + ', ' + people.length + ' mieszkańców', seed,
       terr: b64(terr), tree: b64(tree), treeType: b64(treeType), rockAmt: b64(rockAmt),
       buildings, people, nextB, nextP, nextF, res, month, year, monthTimer, simTime, happiness, barborka, railBuilt, rail2, steam,
-      stats, tot, monthsPlayed, lastEventM, strike, cam: { x: cam.x, y: cam.y, z: cam.z } };
+      stats, tot, monthsPlayed, lastEventM, strike, ration, cam: { x: cam.x, y: cam.y, z: cam.z } };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     if (!silent) log('💾 Zapisano grę (' + data.meta + ').', 'good');
   } catch (e) { if (!silent) log('Nie udało się zapisać gry: ' + e.message, 'bad'); }
@@ -2088,15 +2192,17 @@ function loadGame() {
   const d = JSON.parse(localStorage.getItem(SAVE_KEY));
   seed = d.seed; terr.fill(0); tree.fill(0); treeType.fill(0); rockAmt.fill(0); coal.fill(0); railPath = [];
   genMap();
+  const rocks = []; for (let i = 0; i < N; i++) if (terr[i] === 2) rocks.push(i);
   terr.set(unb64(d.terr, Uint8Array)); tree.set(unb64(d.tree, Float32Array)); treeType.set(unb64(d.treeType, Uint8Array)); rockAmt.set(unb64(d.rockAmt, Float32Array));
   occ.fill(-1); reserved.clear(); bById.clear();
   buildings = d.buildings; for (const b of buildings) { bById.set(b.id, b); forFoot(b.x, b.y, b.w, b.h, i => occ[i] = b.id); }
+  for (const i of rocks) if (occ[i] < 0 && terr[i] !== 2) { terr[i] = 2; rockAmt[i] = 12; tree[i] = 0; } // przywróć skały wydobyte w starszych zapisach
   people = d.people; for (const p of people) { p.site = -1; p.hidden = false; p.builder = null; p.state = p.carry > 0 ? 'goStore' : 'idle'; }
   ({ nextB, nextP, nextF, res, month, year, monthTimer, simTime, happiness, barborka, railBuilt, rail2, steam, stats, tot, monthsPlayed, lastEventM } = d);
-  strike = d.strike || 0;
+  strike = d.strike || 0; ration = d.ration ?? 1;
   unlocked.clear(); for (const t of BUILD_ORDER) if (!DEF[t].from || year >= DEF[t].from) unlocked.add(t);
   cam.x = d.cam.x; cam.y = d.cam.y; cam.z = d.cam.z; clampCam();
-  selected = null; tool = null; particles.length = 0; snowDrawn = -1;
+  selected = null; tool = null; particles.length = 0; buildGroundLayers();
   document.getElementById('start').style.display = 'none'; started = true;
   assignHousing(); assignJobs(); refreshUI();
   banner(MONTHS[month] + ' ' + year, 'Wczytano zapis. Szczęść Boże!');
@@ -2117,9 +2223,9 @@ function setup() {
   genMap();
   // Czerwiec 1852: kopalnia Emanuelssegen działa od 1769 r., przy Bielskiej stoją pierwsze domy robotnicze.
   // kopalnia na północnym końcu ul. Goetla (okolice szybu Stanisław), obok niej skład na węgiel
-  const mine = placeBuilding('kopalnia', ...freeSpot('kopalnia', Math.round(PTS.goetlaN[0]) + 1, 0), true);
+  const mine = placeBuilding('kopalnia', ...freeSpot('kopalnia', Math.round(PTS.goetlaN[0]) + 1, 8), true);
   mine.label = 'Kopalnia Emanuelssegen'; mine.want = 4;
-  placeBuilding('sklad', ...freeSpot('sklad', Math.round(PTS.goetlaN[0]) - 5, 2), true);
+  placeBuilding('sklad', ...freeSpot('sklad', Math.round(PTS.goetlaN[0]) - 5, 10), true);
   // pierwsze domy robotnicze: dwa rzędy przy Bielskiej, między Solskiego a Kołodzieja (czerwiec 1852)
   const [ax, ay] = PTS.jSol, [bx, by] = PTS.jKol, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
   const houses = [];
@@ -2143,6 +2249,7 @@ function setup() {
   refreshUI();
 }
 setup();
+buildGroundLayers();
 for (const t of BUILD_ORDER) if (!DEF[t].from || year >= DEF[t].from) unlocked.add(t);
 (() => { try { const m = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (m && m.meta) { const lb = document.getElementById('loadBtn'); lb.style.display = ''; lb.textContent = '📜 Wczytaj zapis: ' + m.meta; lb.onclick = () => { audioInit(); loadGame(); }; } } catch (e) {} })();
 document.getElementById('startBtn').onclick = () => {
